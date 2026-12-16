@@ -2,7 +2,7 @@
 <html lang="zh">
 <head>
 <meta charset="UTF-8"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src https://tdpavflqliqcxvougcdf.supabase.co; script-src 'sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ' 'sha384-TVlyoM93dqbrIQJAD4XRSJbDt1d8Q1hhYsG0DNRqS7rs5GpJMTro5XX82tXLxEQV'; script-src-attr 'unsafe-hashes' 'sha384-IqLT1gLv/2+0vhRLGDBhbycKAW+5ZK5bGOAwFWYL8n8/PCvSApTJDou3HdDxTPEu' 'sha384-NNUI72y0hXebwhDe6dz8QnSXwjBSG2rjgKkV5uxxIS+qin4jhPiZ8Qve0PJ6tbL0' 'sha384-dfu9j6L5vcA4psxVAFoZZU7EPk+HFbhqgIC3qe/Dwj/HkHlHx2WXVjDcFcNnOwxS' 'sha384-OpGCKrhiRVAl4Mk0BvxZh7oXh7CnFkQhHh/qRGNvjCUqW+p4XJkcyb3yWwkLDiio' 'sha384-fLXXZ3G77eBlt1X6ypKEqzxON6wR4gFBrwflHbA46b647GyiYOTDAZJ4vfk91hZi' 'sha384-85NJhNMmuU/OANjEb5anjEpx/2Ua/o5iordpC0rx0dUnBnDsA4B1VcvcTOgz9ur7'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src https://tdpavflqliqcxvougcdf.supabase.co; script-src 'sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ' 'sha384-Z11dlscTyRl7pezfK8skF+wj1GdP36QjqClRlb0rI3EW1ma05BFrWasPD098AAJl'; script-src-attr 'unsafe-hashes' 'sha384-IqLT1gLv/2+0vhRLGDBhbycKAW+5ZK5bGOAwFWYL8n8/PCvSApTJDou3HdDxTPEu' 'sha384-NNUI72y0hXebwhDe6dz8QnSXwjBSG2rjgKkV5uxxIS+qin4jhPiZ8Qve0PJ6tbL0' 'sha384-dfu9j6L5vcA4psxVAFoZZU7EPk+HFbhqgIC3qe/Dwj/HkHlHx2WXVjDcFcNnOwxS' 'sha384-OpGCKrhiRVAl4Mk0BvxZh7oXh7CnFkQhHh/qRGNvjCUqW+p4XJkcyb3yWwkLDiio' 'sha384-fLXXZ3G77eBlt1X6ypKEqzxON6wR4gFBrwflHbA46b647GyiYOTDAZJ4vfk91hZi' 'sha384-85NJhNMmuU/OANjEb5anjEpx/2Ua/o5iordpC0rx0dUnBnDsA4B1VcvcTOgz9ur7'">
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <meta name="robots" content="noindex,nofollow"/>
 <meta name="color-scheme" content="dark light"/>
@@ -258,7 +258,7 @@ function showApp(user) {
 // 权限以服务端为准：is_sub_admin() 只认后台设定的名单
 async function enterIfSubAdmin(session) {
   const { data, error } = await sb.rpc('is_sub_admin');
-  if (error) { await sb.auth.signOut(); return showLogin('验证身份失败：' + error.message); }
+  if (error) { await sb.auth.signOut(); return showLogin('验证身份失败，请重新登录。'); }
   if (data !== true) { await sb.auth.signOut(); return showLogin('该账号无权访问。'); }
   showApp(session.user);
 }
@@ -279,7 +279,7 @@ $('login-form').addEventListener('submit', async (e) => {
     await enterIfSubAdmin(data.session);
   } catch (err) {
     const m = err.message || String(err);
-    $('login-err').textContent = /invalid login credentials/i.test(m) ? '邮箱或密码错误' : m;
+    $('login-err').textContent = /invalid login credentials/i.test(m) ? '邮箱或密码错误' : '登录失败，请稍后重试。';
   } finally {
     btn.disabled = false; btn.textContent = '登录';
   }
@@ -294,7 +294,7 @@ async function loadUsers() {
   $('list').innerHTML = '<div class="state"><span>加载中…</span></div>';
   const { data, error } = await sb.rpc('sub_admin_list_users');
   if (error) {
-    $('list').innerHTML = `<div class="state error"><strong>名单加载失败</strong><span>${esc(error.message)}</span></div>`;
+    $('list').innerHTML = `<div class="state error"><strong>名单加载失败</strong><span>请稍后刷新重试。</span></div>`;
     return;
   }
   users = data || [];
@@ -387,7 +387,7 @@ $('pwd-form').addEventListener('submit', async (e) => {
     if (!session) { closePwdDialog(); return showLogin('登录已过期，请重新登录。'); }
     if (session.user.id !== actor || editing !== target) return;
     const res = await fetch(RESET_URL, {
-      method: 'POST',
+      method: 'POST', cache: 'no-store',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + session.access_token, 'apikey': SUPABASE_KEY },
       body: JSON.stringify({ targetUid: target.id, newPassword: pwd })
     });
@@ -400,7 +400,8 @@ $('pwd-form').addEventListener('submit', async (e) => {
       return;
     }
     if (!res.ok || out.code !== 0) {
-      $('pwd-err').textContent = out.message || ('修改失败（' + res.status + '）');
+      const messages = ['参数错误','新密码至少 12 个字符，最多 72 字节','无次级管理权限','该用户不在你的可管理范围内','不可修改该账号密码','密码修改失败，请检查密码是否符合要求'];
+      $('pwd-err').textContent = messages.includes(out.message) ? out.message : '修改失败，请稍后重试。';
       if (res.status === 403) loadUsers();
       return;
     }
